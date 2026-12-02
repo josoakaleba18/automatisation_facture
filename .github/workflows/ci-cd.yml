@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verifier le dossier de donnees persistant
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           if ([string]::IsNullOrWhiteSpace($env:FACTURES_DATA_DIR)) {
             throw "Configure la variable Actions FACTURES_DATA_DIR avec le chemin absolu du dossier donnees persistant."
@@ -70,5 +70,5 @@ jobs:
           }
 
       - name: Deployer les services
-        shell: powershell
+        shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
         run: docker compose -p projet_fin_a_ia up -d --build
