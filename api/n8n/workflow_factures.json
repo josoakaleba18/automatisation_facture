@@ -2,56 +2,59 @@
   "name": "Traitement des factures",
   "nodes": [
     {
-      "id": "a1b2c3d4-0001-0001-0001-000000000001",
-      "name": "Webhook entrant",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [240, 200],
       "parameters": {
         "httpMethod": "POST",
         "path": "facture",
         "responseMode": "responseNode",
         "options": {}
-      }
+      },
+      "id": "d86d673b-7b89-497e-873c-d7a0d2eaab5e",
+      "name": "Webhook entrant",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        848,
+        592
+      ],
+      "webhookId": "822335b7-7cee-42da-8f88-570468701852"
     },
     {
-      "id": "a1b2c3d4-0002-0002-0002-000000000002",
-      "name": "Lire le fichier",
-      "type": "n8n-nodes-base.readBinaryFile",
-      "typeVersion": 1,
-      "position": [480, 200],
       "parameters": {
-        "filePath": "={{ $json.body?.chemin ?? $json.chemin }}"
-      }
+        "fileSelector": "={{ $json.body?.chemin ?? $json.chemin }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "0a952183-f256-4d37-a23b-1042d4ba6edf",
+      "name": "Lire le fichier",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        592
+      ]
     },
     {
-      "id": "a1b2c3d4-00ee-00ee-00ee-000000000ee0",
+      "parameters": {
+        "format": "resolved",
+        "options": {}
+      },
+      "id": "bedc01f8-08d2-426a-9b60-bd2d7c04e7e3",
       "name": "Email Trigger IMAP",
       "type": "n8n-nodes-base.emailReadImap",
       "typeVersion": 2,
-      "position": [240, 500],
-      "parameters": {
-        "mailbox": "INBOX",
-        "pollTimes": {
-          "item": [{ "mode": "everyX", "value": 5, "unit": "minutes" }]
-        },
-        "options": {},
-        "format": "resolved",
-        "dataPropertyAttachmentsPrefixName": "attachment_"
-      },
+      "position": [
+        848,
+        880
+      ],
       "credentials": {
         "imap": {
-          "id": "imap-factures",
-          "name": "IMAP Factures"
+          "id": "UALHREKE0zrxUJyo",
+          "name": "IMAP account"
         }
       }
     },
     {
-      "id": "a1b2c3d4-0003-0003-0003-000000000003",
-      "name": "Envoyer a l API",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [720, 200],
       "parameters": {
         "method": "POST",
         "url": "http://api:8000/factures/",
@@ -66,26 +69,33 @@
             }
           ]
         },
-        "options": { "timeout": 120000 }
-      }
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "9acef115-a477-426d-95fe-f761f8adb876",
+      "name": "Envoyer a l API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1328,
+        592
+      ]
     },
     {
-      "id": "a1b2c3d4-00ed-00ed-00ed-000000000ed0",
+      "parameters": {
+        "jsCode": "const sorties = [];\nfor (const [index, item] of items.entries()) {\n  const pieces = Object.keys(item.binary || {});\n  if (pieces.length === 0) {\n    throw new Error('Pas de piece jointe binaire dans cet email.');\n  }\n  const cleEmail = String(item.json.messageId || item.json.uid || `${item.json.date || ''}-${item.json.subject || ''}-${index}`);\n  for (const cle of pieces) {\n    const binaire = item.binary[cle];\n    sorties.push({\n      json: {\n        cle_email: cleEmail,\n        sujet: item.json.subject || '(sans objet)',\n        nb_fichiers_recus: pieces.length,\n        fichier: binaire.fileName || cle\n      },\n      binary: { attachment_0: binaire }\n    });\n  }\n}\nreturn sorties;"
+      },
+      "id": "59d32906-a766-46d3-8655-709a0dc043e6",
       "name": "Normaliser piece jointe",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [480, 500],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const sorties = [];\nfor (const [index, item] of items.entries()) {\n  const pieces = Object.keys(item.binary || {});\n  if (pieces.length === 0) {\n    throw new Error('Pas de piece jointe binaire dans cet email.');\n  }\n  const cleEmail = String(item.json.messageId || item.json.uid || `${item.json.date || ''}-${item.json.subject || ''}-${index}`);\n  for (const cle of pieces) {\n    const binaire = item.binary[cle];\n    sorties.push({\n      json: {\n        cle_email: cleEmail,\n        sujet: item.json.subject || '(sans objet)',\n        nb_fichiers_recus: pieces.length,\n        fichier: binaire.fileName || cle\n      },\n      binary: { attachment_0: binaire }\n    });\n  }\n}\nreturn sorties;"
-      }
+      "position": [
+        1088,
+        880
+      ]
     },
     {
-      "id": "a1b2c3d4-00ef-00ef-00ef-000000000ef0",
-      "name": "Envoyer a l API depuis email",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [720, 500],
       "parameters": {
         "method": "POST",
         "url": "http://api:8000/factures/",
@@ -99,199 +109,400 @@
               "inputDataFieldName": "attachment_0"
             },
             {
-              "parameterType": "formData",
               "name": "source",
               "value": "email"
             }
           ]
         },
-        "options": { "timeout": 120000 }
+        "options": {
+          "timeout": 120000
+        }
       },
+      "id": "18eb65a2-815f-47c6-9d8c-14d553dc9946",
+      "name": "Envoyer a l API depuis email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1328,
+        880
+      ],
       "onError": "continueRegularOutput"
     },
     {
-      "id": "a1b2c3d4-00f0-00f0-00f0-000000000f00",
+      "parameters": {
+        "jsCode": "const sources = $('Normaliser piece jointe').all();\nconst reponses = $input.all();\nconst notifications = new Map();\nfor (let index = 0; index < sources.length; index++) {\n  const source = sources[index].json;\n  const reponse = reponses[index]?.json || {};\n  const erreur = typeof reponse.error === 'string' ? reponse.error : reponse.error?.message || reponse.message || reponse.detail || (!reponse.id ? 'Résultat API manquant' : null);\n  let notification = notifications.get(source.cle_email);\n  if (!notification) {\n    notification = {\n      cle_email: source.cle_email,\n      sujet: source.sujet,\n      nb_fichiers_recus: source.nb_fichiers_recus,\n      fichiers: []\n    };\n    notifications.set(source.cle_email, notification);\n  }\n  notification.fichiers.push({\n    fichier: source.fichier,\n    statut: reponse.statut || (erreur ? 'erreur' : null),\n    id_facture: reponse.id || null,\n    erreur: erreur ? String(erreur) : null\n  });\n}\nreturn Array.from(notifications.values()).map(json => ({ json }));"
+      },
+      "id": "3d3e2a36-97b1-4d89-bcf0-ea7734a205c6",
       "name": "Consolider resultats email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [960, 500],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const sources = $('Normaliser piece jointe').all();\nconst reponses = $input.all();\nconst notifications = new Map();\nfor (let index = 0; index < sources.length; index++) {\n  const source = sources[index].json;\n  const reponse = reponses[index]?.json || {};\n  const erreur = typeof reponse.error === 'string' ? reponse.error : reponse.error?.message || reponse.message || reponse.detail || (!reponse.id ? 'Résultat API manquant' : null);\n  let notification = notifications.get(source.cle_email);\n  if (!notification) {\n    notification = {\n      cle_email: source.cle_email,\n      sujet: source.sujet,\n      nb_fichiers_recus: source.nb_fichiers_recus,\n      fichiers: []\n    };\n    notifications.set(source.cle_email, notification);\n  }\n  notification.fichiers.push({\n    fichier: source.fichier,\n    statut: reponse.statut || (erreur ? 'erreur' : null),\n    id_facture: reponse.id || null,\n    erreur: erreur ? String(erreur) : null\n  });\n}\nreturn Array.from(notifications.values()).map(json => ({ json }));"
-      }
+      "position": [
+        1568,
+        880
+      ]
     },
     {
-      "id": "a1b2c3d4-00f1-00f1-00f1-000000000f10",
-      "name": "Enregistrer notification email",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [1200, 500],
       "parameters": {
         "method": "POST",
         "url": "http://api:8000/notifications/email/",
         "sendBody": true,
-        "contentType": "json",
         "specifyBody": "json",
         "jsonBody": "={{ $json }}",
         "options": {
           "timeout": 10000
         }
-      }
+      },
+      "id": "5dce8c6e-207a-42b3-9bac-43b319293d37",
+      "name": "Enregistrer notification email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1808,
+        880
+      ]
     },
     {
-      "id": "a1b2c3d4-0004-0004-0004-000000000004",
-      "name": "Routage par statut",
-      "type": "n8n-nodes-base.switch",
-      "typeVersion": 3,
-      "position": [960, 200],
       "parameters": {
-        "mode": "rules",
         "rules": {
           "values": [
             {
               "conditions": {
-                "options": { "caseSensitive": false, "typeValidation": "strict" },
-                "conditions": [{ "leftValue": "={{ $json.statut }}", "rightValue": "prete",      "operator": { "type": "string", "operation": "equals" } }],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut }}",
+                    "rightValue": "prete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
                 "combinator": "and"
               },
-              "renameOutput": true, "outputKey": "prete"
+              "renameOutput": true,
+              "outputKey": "prete"
             },
             {
               "conditions": {
-                "options": { "caseSensitive": false, "typeValidation": "strict" },
-                "conditions": [{ "leftValue": "={{ $json.statut }}", "rightValue": "a_verifier", "operator": { "type": "string", "operation": "equals" } }],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut }}",
+                    "rightValue": "a_verifier",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
                 "combinator": "and"
               },
-              "renameOutput": true, "outputKey": "a_verifier"
+              "renameOutput": true,
+              "outputKey": "a_verifier"
             },
             {
               "conditions": {
-                "options": { "caseSensitive": false, "typeValidation": "strict" },
-                "conditions": [{ "leftValue": "={{ $json.statut }}", "rightValue": "doublon",    "operator": { "type": "string", "operation": "equals" } }],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statut }}",
+                    "rightValue": "doublon",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
                 "combinator": "and"
               },
-              "renameOutput": true, "outputKey": "doublon"
+              "renameOutput": true,
+              "outputKey": "doublon"
             }
           ]
         },
-        "fallbackOutput": "extra"
-      }
+        "options": {}
+      },
+      "id": "4163a8d0-ad1e-4b1e-b11f-eef6f026f12a",
+      "name": "Routage par statut",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        592
+      ]
     },
     {
-      "id": "a1b2c3d4-0005-0005-0005-000000000005",
+      "parameters": {
+        "options": {}
+      },
+      "id": "0515064b-8141-42f9-ba18-b0a07d04c21a",
       "name": "Prete a valider",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [1200, 80],
-      "parameters": {
-        "mode": "manual",
-        "assignments": { "assignments": [
-          { "id": "a1", "name": "statut",     "value": "prete",   "type": "string" },
-          { "id": "a2", "name": "message",    "value": "={{ 'Facture ' + $('Envoyer a l API').item.json.fichier + ' prete (id=' + $('Envoyer a l API').item.json.id + ')' }}", "type": "string" },
-          { "id": "a3", "name": "id_facture", "value": "={{ $('Envoyer a l API').item.json.id }}", "type": "number" }
-        ]}, "options": {}
-      }
+      "position": [
+        1808,
+        464
+      ]
     },
     {
-      "id": "a1b2c3d4-0006-0006-0006-000000000006",
+      "parameters": {
+        "options": {}
+      },
+      "id": "f720da2d-aa71-4132-b49b-0fb1c0d34a5c",
       "name": "A verifier manuellement",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [1200, 200],
-      "parameters": {
-        "mode": "manual",
-        "assignments": { "assignments": [
-          { "id": "b1", "name": "statut",     "value": "a_verifier", "type": "string" },
-          { "id": "b2", "name": "message",    "value": "={{ 'ALERTE : ' + $('Envoyer a l API').item.json.fichier + ' a verifier' }}", "type": "string" },
-          { "id": "b3", "name": "id_facture", "value": "={{ $('Envoyer a l API').item.json.id }}", "type": "number" }
-        ]}, "options": {}
-      }
+      "position": [
+        1808,
+        592
+      ]
     },
     {
-      "id": "a1b2c3d4-0007-0007-0007-000000000007",
+      "parameters": {
+        "options": {}
+      },
+      "id": "a8a8b9d0-3874-4242-8370-bc390b3b2baf",
       "name": "Doublon detecte",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3,
-      "position": [1200, 320],
-      "parameters": {
-        "mode": "manual",
-        "assignments": { "assignments": [
-          { "id": "c1", "name": "statut",     "value": "doublon", "type": "string" },
-          { "id": "c2", "name": "message",    "value": "={{ 'DOUBLON : ' + $('Envoyer a l API').item.json.fichier }}", "type": "string" },
-          { "id": "c3", "name": "id_facture", "value": "={{ $('Envoyer a l API').item.json.id }}", "type": "number" }
-        ]}, "options": {}
-      }
+      "position": [
+        1808,
+        704
+      ]
     },
     {
-      "id": "a1b2c3d4-0009-0009-0009-000000000009",
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Envoyer a l API').item.json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "24dc1e2a-c64a-42c5-9b04-78c7b13c2c47",
       "name": "Repondre prete",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1440, 80],
+      "position": [
+        2048,
+        464
+      ]
+    },
+    {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($('Envoyer a l API').item.json) }}",
-        "options": { "responseCode": 200 }
-      }
-    },
-    {
-      "id": "a1b2c3d4-0010-0010-0010-000000000010",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "670ee684-6103-40f8-8d5f-270af943aee3",
       "name": "Repondre a verifier",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1440, 200],
+      "position": [
+        2048,
+        592
+      ]
+    },
+    {
       "parameters": {
         "respondWith": "json",
         "responseBody": "={{ JSON.stringify($('Envoyer a l API').item.json) }}",
-        "options": { "responseCode": 200 }
-      }
-    },
-    {
-      "id": "a1b2c3d4-0011-0011-0011-000000000011",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "482eb202-0674-4387-92a9-6c6f9a367f28",
       "name": "Repondre doublon",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [1440, 320],
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify($('Envoyer a l API').item.json) }}",
-        "options": { "responseCode": 200 }
-      }
+      "position": [
+        2048,
+        704
+      ]
     },
     {
-      "id": "a1b2c3d4-0008-0008-0008-000000000008",
-      "name": "Note configuration email",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [240, 700],
       "parameters": {
         "content": "## Configurer la réception email\n\n1. Dans n8n → **Credentials** → **New** → choisir **IMAP**\n2. Remplir :\n   - Host : `imap.gmail.com`\n   - Port : `993`\n   - SSL : activé\n   - User : ton adresse Gmail\n   - Password : **Mot de passe d'application** Gmail\n     (Compte Google → Sécurité → Validation en 2 étapes → Mots de passe d'application)\n3. Nommer la credential **\"IMAP Factures\"**\n4. L'associer au nœud **\"Email Trigger IMAP\"**\n\nLe nœud vérifie la boîte toutes les **5 minutes**.\nToute pièce jointe PDF/image déclenche le pipeline automatiquement.",
         "height": 280,
         "width": 500,
         "color": 3
-      }
+      },
+      "id": "91ea1b78-0c91-4479-bdf9-f0d50dc93e09",
+      "name": "Note configuration email",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        848,
+        1088
+      ]
     }
   ],
+  "pinData": {},
   "connections": {
-    "Webhook entrant":            { "main": [[{ "node": "Lire le fichier",             "type": "main", "index": 0 }]] },
-    "Lire le fichier":            { "main": [[{ "node": "Envoyer a l API",             "type": "main", "index": 0 }]] },
-    "Email Trigger IMAP":          { "main": [[{ "node": "Normaliser piece jointe",      "type": "main", "index": 0 }]] },
-    "Normaliser piece jointe":     { "main": [[{ "node": "Envoyer a l API depuis email", "type": "main", "index": 0 }]] },
-    "Envoyer a l API":             { "main": [[{ "node": "Routage par statut",           "type": "main", "index": 0 }]] },
-    "Envoyer a l API depuis email":{ "main": [[{ "node": "Consolider resultats email",  "type": "main", "index": 0 }]] },
-    "Consolider resultats email":  { "main": [[{ "node": "Enregistrer notification email", "type": "main", "index": 0 }]] },
-    "Routage par statut": {
+    "Webhook entrant": {
       "main": [
-        [{ "node": "Prete a valider",         "type": "main", "index": 0 }],
-        [{ "node": "A verifier manuellement",  "type": "main", "index": 0 }],
-        [{ "node": "Doublon detecte",          "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Lire le fichier",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
-    "Prete a valider":         { "main": [[{ "node": "Repondre prete",      "type": "main", "index": 0 }]] },
-    "A verifier manuellement": { "main": [[{ "node": "Repondre a verifier", "type": "main", "index": 0 }]] },
-    "Doublon detecte":         { "main": [[{ "node": "Repondre doublon",    "type": "main", "index": 0 }]] }
+    "Lire le fichier": {
+      "main": [
+        [
+          {
+            "node": "Envoyer a l API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Trigger IMAP": {
+      "main": [
+        [
+          {
+            "node": "Normaliser piece jointe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normaliser piece jointe": {
+      "main": [
+        [
+          {
+            "node": "Envoyer a l API depuis email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer a l API": {
+      "main": [
+        [
+          {
+            "node": "Routage par statut",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Envoyer a l API depuis email": {
+      "main": [
+        [
+          {
+            "node": "Consolider resultats email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolider resultats email": {
+      "main": [
+        [
+          {
+            "node": "Enregistrer notification email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Routage par statut": {
+      "main": [
+        [
+          {
+            "node": "Prete a valider",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "A verifier manuellement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Doublon detecte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prete a valider": {
+      "main": [
+        [
+          {
+            "node": "Repondre prete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A verifier manuellement": {
+      "main": [
+        [
+          {
+            "node": "Repondre a verifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Doublon detecte": {
+      "main": [
+        [
+          {
+            "node": "Repondre doublon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   },
-  "active": false,
-  "settings": { "executionOrder": "v1" },
-  "meta": { "instanceId": "projet-factures-m1" }
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "41456aa1-526a-481c-ba99-c199532cbbcb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eeaaca6cc67c29d88c05cd1491d5e6b70a3cff2eb74ed9fbe78cdabd1f9a44af"
+  },
+  "nodeGroups": [],
+  "id": "VTYHBazIxfhEZLNl",
+  "tags": []
 }
