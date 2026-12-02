@@ -71,4 +71,4 @@ jobs:
 
       - name: Deployer les services
         shell: powershell -ExecutionPolicy Bypass -Command ". '{0}'"
-        run: docker compose -p projet_fin_a_ia up -d --build
+        run: docker compose -p projet_ia_m1 up -d --build
